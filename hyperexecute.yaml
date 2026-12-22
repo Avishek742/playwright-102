@@ -1,0 +1,80 @@
+---
+# HyperExecute configuration - Playwright 102 (Java + Playwright + TestNG)
+#
+# Run:  ./hyperexecute --config hyperexecute.yaml --download-artifacts --download-report
+#
+# Before the first run create these secrets in HyperExecute
+# (Dashboard -> Secrets -> Add Secret):  LT_USERNAME, LT_ACCESS_KEY
+version: "0.1"
+globalTimeout: 90
+testSuiteTimeout: 90
+testSuiteStep: 90
+
+# ---- Parallel execution on 2 browser/OS combinations -------------------------------------------
+# Matrix mode: one task per (combo x test class) = 6 tasks, all running in parallel.
+# Every test opens a session on the TestMu AI grid with video, network logs, console logs and
+# screenshots enabled. COMBO is mapped to platform/browser in TestConfig.java:
+#   linux-chrome  -> Linux + Chrome (latest)
+#   linux-firefox -> Linux + Firefox (pw-firefox, latest)
+runson: linux
+matrix:
+  combo: [linux-chrome, linux-firefox]
+  classname: [SimpleFormTest, SliderTest, InputFormTest]
+concurrency: 6
+
+retryOnFailure: true
+maxRetries: 1
+
+# ---- Secret Management + Environment variable injection --------------------------------------
+# Secrets are resolved by HyperExecute at runtime and never stored in the repo.
+# The remaining values are injected into the tests (see TestConfig.java) and can be changed here
+# without touching code.
+env:
+  LT_USERNAME: ${{ .secrets.LT_USERNAME }}
+  LT_ACCESS_KEY: ${{ .secrets.LT_ACCESS_KEY }}
+  BUILD_NAME: "Playwright 102 - HyperExecute"
+  PROJECT_NAME: "Playwright 102 Assignment"
+  TEST_MESSAGE: "Welcome to TestMu AI"
+  SLIDER_TARGET: "95"
+  # Browsers run on the TestMu AI grid, so the VM does not need local browser binaries.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+  # Maven local repo inside the workspace so it can be cached.
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2"
+
+# ---- Pre steps + Dependency caching -----------------------------------------------------------
+# Dependencies are resolved into ./.m2 which is cached; the cache is reused until pom.xml changes.
+pre:
+  - mvn -B -q dependency:resolve dependency:resolve-plugins
+  - mvn -B -q -DskipTests test-compile
+cacheKey: '{{ checksum "pom.xml" }}'
+cacheDirectories:
+  - .m2
+
+# ---- Test execution ---------------------------------------------------------------------------
+testSuites:
+  - mvn -B test -Dtest=$classname -DCOMBO=$combo
+
+# ---- Post steps ---------------------------------------------------------------------------------
+post:
+  - echo "Test execution finished - collecting reports and screenshots"
+  - ls target/surefire-reports
+  - ls target/artifacts/screenshots
+
+# ---- Artifacts Management + Reports ------------------------------------------------------------
+# All artifacts from every task / environment are merged into a single downloadable bundle.
+mergeArtifacts: true
+uploadArtefacts:
+  - name: TestNG-Reports
+    path:
+      - target/surefire-reports/**
+  - name: Screenshots
+    path:
+      - target/artifacts/**
+
+report: true
+partialReports:
+  - location: target/surefire-reports
+    type: xml
+    frameworkName: testng
+
+jobLabel: ['playwright-102', 'java', 'testng', 'matrix', 'linux-chrome', 'linux-firefox']

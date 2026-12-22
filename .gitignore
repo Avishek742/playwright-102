@@ -1,0 +1,41 @@
+# Assignment reference material (kept locally, not pushed)
+docs/
+
+# Build output
+target/
+.m2/
+*.class
+
+# Test artifacts
+test-output/
+artifacts/
+screenshots/
+videos/
+*.log
+
+# HyperExecute CLI binary & downloaded artifacts
+hyperexecute
+hyperexecute.exe
+hyperexecute-cli.log
+ltcloud*/
+
+# Secrets
+.env
+*.env
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+Thumbs.db
+
+# HyperExecute CLI local outputs
+.hyperexecute/
+.updatedhyperexecute.yaml
+logs/
+reports/
+.pw-browsers/

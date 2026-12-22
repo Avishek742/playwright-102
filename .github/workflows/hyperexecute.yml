@@ -1,0 +1,46 @@
+name: HyperExecute - Playwright 102
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  hyperexecute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+
+      - name: Download HyperExecute CLI
+        shell: bash
+        run: |
+          curl -sSfL https://downloads.lambdatest.com/hyperexecute/linux/hyperexecute -o hyperexecute
+          chmod +x hyperexecute
+
+      - name: Run tests on HyperExecute
+        shell: bash
+        env:
+          LT_USERNAME: ${{ secrets.LT_USERNAME }}
+          LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
+        run: |
+          # Hand the GitHub secrets to HyperExecute as job secrets, so the secret
+          # references in hyperexecute.yaml resolve even when they are not stored
+          # in the HyperExecute secret vault.
+          SECRET_FILE="$RUNNER_TEMP/job-secrets.env"
+          printf 'LT_USERNAME=%s\nLT_ACCESS_KEY=%s\n' "$LT_USERNAME" "$LT_ACCESS_KEY" > "$SECRET_FILE"
+          ./hyperexecute --user "$LT_USERNAME" --key "$LT_ACCESS_KEY" \
+            --config hyperexecute.yaml --job-secret-file "$SECRET_FILE" \
+            --download-artifacts --download-report
+          rm -f "$SECRET_FILE"
+
+      - name: Upload downloaded HyperExecute artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperexecute-artifacts
+          path: |
+            hyperexecute-cli.log
+            artifacts/
+          if-no-files-found: ignore

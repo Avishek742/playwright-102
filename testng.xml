@@ -1,0 +1,25 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Runs all three scenarios on two browser/OS combinations in parallel on the TestMu AI grid.
+  mvn test -Pparallel
+-->
+<suite name="Playwright 102" parallel="tests" thread-count="6" verbose="1">
+    <test name="Windows 10 - Chrome" parallel="classes" thread-count="3">
+        <parameter name="platform" value="Windows 10"/>
+        <parameter name="browser" value="Chrome"/>
+        <classes>
+            <class name="com.testmuai.tests.SimpleFormTest"/>
+            <class name="com.testmuai.tests.SliderTest"/>
+            <class name="com.testmuai.tests.InputFormTest"/>
+        </classes>
+    </test>
+    <test name="macOS Sonoma - Safari (WebKit)" parallel="classes" thread-count="3">
+        <parameter name="platform" value="macOS Sonoma"/>
+        <parameter name="browser" value="pw-webkit"/>
+        <classes>
+            <class name="com.testmuai.tests.SimpleFormTest"/>
+            <class name="com.testmuai.tests.SliderTest"/>
+            <class name="com.testmuai.tests.InputFormTest"/>
+        </classes>
+    </test>
+</suite>
